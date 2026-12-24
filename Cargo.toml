@@ -9,6 +9,8 @@ rust-version = "1.100"
 publish = false
 
 [workspace.dependencies]
+gpui = "=0.3.0"
+gpui_platform = "=0.3.0"
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
 

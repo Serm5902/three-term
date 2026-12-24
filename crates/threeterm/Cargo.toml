@@ -11,6 +11,8 @@ name = "3term"
 path = "src/main.rs"
 
 [dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
