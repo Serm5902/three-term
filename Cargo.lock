@@ -4560,10 +4560,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "threeterm-core"
+version = "0.1.0"
+
+[[package]]
 name = "threeterm-engine"
 version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
+ "threeterm-core",
  "tracing-subscriber",
 ]
 

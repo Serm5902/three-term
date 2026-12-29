@@ -5,8 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
-[dev-dependencies]
+[dependencies]
 alacritty_terminal.workspace = true
+threeterm-core.workspace = true
+
+[dev-dependencies]
 tracing-subscriber.workspace = true
 
 # Cargo does not run the tests inside examples unless asked to.

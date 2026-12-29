@@ -12,6 +12,7 @@ publish = false
 alacritty_terminal = "=0.26.0"
 gpui = "=0.3.0"
 gpui_platform = "=0.3.0"
+threeterm-core = { path = "crates/threeterm-core" }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
 
