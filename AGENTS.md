@@ -3,7 +3,7 @@
 A minimalist, fast and lightweight terminal for personal use. Windows first; macOS and Linux later.
 It has two goals: **use it daily** instead of Warp, and **learn Rust** by building it.
 
-**Current phase: 0** (4 of 5 tasks done; next: `docs/conpty.md`). Update the progress after each task, and the phase number only after user approves the phase.
+**Current phase: 1** (0 of 4 tasks done; next: `TerminalEngine`). Update the progress after each task, and the phase number only after user approves the phase.
 
 ## Naming
 
@@ -86,7 +86,7 @@ Create each crate when it is needed, not before.
 ### Technical decisions
 
 - **Our own OSC scanner.** `alacritty_terminal` discards OSC 7, 9, 133, 777 and 7501. The scanner reads the bytes before the engine does and must tolerate sequences split across two reads. To locate a mark, feed the engine up to that byte and then read the cursor.
-- **ConPTY.** `alacritty_terminal` uses `conpty.dll` and `OpenConsole.exe` if it finds them next to the binary or in `PATH`; otherwise it uses the ConPTY built into Windows. Compare both in phase 0.
+- **ConPTY.** Ship Windows Terminal's `conpty.dll` and `OpenConsole.exe` next to the binary: the ConPTY built into Windows delivers OSC sequences out of order with the text. `alacritty_terminal` falls back to it silently if the files are missing. See `docs/conpty.md`.
 - **Threads.** One reader thread per pane. The UI thread never reads from the PTY or waits for the shell. The grid lock is held only while copying the snapshot.
 - **Rendering.** Coalesce output and draw at most once per frame. Reuse unchanged lines. Draw nothing when idle; cursor blinking is off by default.
 - **Panes.** A binary tree: each node is a pane or a split with a direction and a ratio. It is pure logic in `threeterm-core`, with tests.
@@ -243,7 +243,7 @@ A phase ends when its criteria are met **and User approves it**.
 - [x] Workspace, pinned versions, lints, `.gitignore` and `tracing`.
 - [x] Empty GPUI window that logs its startup time.
 - [x] Windowless test: open `pwsh`, send a command and save the bytes received.
-- [ ] `docs/conpty.md`: which sequences get through the system ConPTY and which through Windows Terminal's `conpty.dll` (OSC 7, 133 and 7501, Kitty keyboard, synchronized output).
+- [x] `docs/conpty.md`: which sequences get through the system ConPTY and which through Windows Terminal's `conpty.dll` (OSC 7, 133 and 7501, Kitty keyboard, synchronized output).
 - [x] Shared workspace version, `[workspace.metadata.release]` in `Cargo.toml` and `3term --version`.
 
 **Done when:** the window opens and the ConPTY to use has been decided.

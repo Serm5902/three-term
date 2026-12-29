@@ -24,11 +24,17 @@ const QUIET: Duration = Duration::from_millis(500);
 const POLL_INTERVAL: Duration = Duration::from_millis(5);
 
 /// Questions a terminal must answer, or the other side may wait for them, and our replies.
-const QUERIES: [(&[u8], &[u8]); 2] = [
+const QUERIES: [(&[u8], &[u8]); 5] = [
     // Cursor position: always the top left corner, since there is no grid here.
     (b"\x1b[6n", b"\x1b[1;1R"),
     // Device attributes: a VT220 with color.
     (b"\x1b[c", b"\x1b[?62;22c"),
+    // Kitty keyboard flags: only "disambiguate escape codes" is on.
+    (b"\x1b[?u", b"\x1b[?1u"),
+    // Synchronized output: supported, currently off.
+    (b"\x1b[?2026$p", b"\x1b[?2026;2$y"),
+    // Not a real query: `conpty_sequences.ps1` prints it to receive Shift+Enter as Kitty sends it.
+    (b"[send shift+enter]", b"\x1b[13;2u"),
 ];
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -72,8 +78,9 @@ fn run(command: &str) -> std::io::Result<(Vec<u8>, bool)> {
         cell_height: 16,
     };
     let mut pty = tty::new(&options, size, 0)?;
+    // A single line, so no pending `exit` reaches a command that reads the keyboard.
     pty.writer()
-        .write_all(format!("{command}\rexit\r").as_bytes())?;
+        .write_all(format!("{command}; exit\r").as_bytes())?;
 
     let started = Instant::now();
     let mut last_read = started;
@@ -93,7 +100,8 @@ fn run(command: &str) -> std::io::Result<(Vec<u8>, bool)> {
             continue;
         }
 
-        if let Some(ChildEvent::Exited(_)) = pty.next_child_event() {
+        // Once the shell is gone this reports the exit on every call, so only the first one counts.
+        if !exited && let Some(ChildEvent::Exited(_)) = pty.next_child_event() {
             exited = true;
             last_read = Instant::now();
         }
