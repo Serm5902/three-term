@@ -3,6 +3,7 @@ name = "threeterm"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 # Package names cannot start with a digit, but binary names can.
