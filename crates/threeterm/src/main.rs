@@ -1,6 +1,7 @@
 //! ThreeTerm: a personal terminal.
 
 mod grid;
+mod input;
 mod terminal_view;
 mod theme;
 

@@ -4,7 +4,9 @@ use gpui::{
     App, Bounds, Hsla, Pixels, Point, Rgba, ShapedLine, Size, StrikethroughStyle, TextAlign,
     TextRun, UnderlineStyle, Window, fill, outline, point, px, size,
 };
-use threeterm_core::{Cell, CellStyle, Cursor, CursorShape, GridSize, Snapshot, Underline};
+use threeterm_core::{
+    Cell, CellSide, CellStyle, Cursor, CursorShape, GridPosition, GridSize, Snapshot, Underline,
+};
 
 use crate::theme::{FONT_SIZE, Theme, terminal_font};
 
@@ -35,6 +37,30 @@ pub fn grid_size(area: Size<Pixels>, cell: Size<Pixels>) -> GridSize {
         columns: (area.width / cell.width) as u16,
         lines: (area.height / cell.height) as u16,
     }
+}
+
+/// The cell under a point measured from the corner of the grid, and which half of it.
+///
+/// Points out of the grid give the closest cell, so a selection can be dragged past the edges.
+pub fn cell_at(
+    point: Point<Pixels>,
+    cell: Size<Pixels>,
+    grid: GridSize,
+) -> (GridPosition, CellSide) {
+    let columns = (point.x / cell.width).clamp(0., f32::from(grid.columns));
+    let last_column = usize::from(grid.columns.saturating_sub(1));
+    let last_line = usize::from(grid.lines.saturating_sub(1));
+    let position = GridPosition {
+        // `as` rounds down, and turns negative numbers into zero.
+        line: ((point.y / cell.height) as usize).min(last_line),
+        column: (columns as usize).min(last_column),
+    };
+    let side = if columns - position.column as f32 >= 0.5 {
+        CellSide::Right
+    } else {
+        CellSide::Left
+    };
+    (position, side)
 }
 
 /// A snapshot with its text already shaped, ready to paint.
@@ -140,7 +166,7 @@ impl GridFrame {
     }
 }
 
-fn cell_origin(line: usize, column: usize, cell: Size<Pixels>) -> Point<Pixels> {
+pub fn cell_origin(line: usize, column: usize, cell: Size<Pixels>) -> Point<Pixels> {
     point(cell.width * column, cell.height * line)
 }
 
@@ -308,6 +334,23 @@ mod tests {
             split(&line, Some(1)),
             [(0, "abc".to_owned(), vec![1, 1, 1])]
         );
+    }
+
+    #[test]
+    fn cell_at_stays_inside_the_grid() {
+        let grid = GridSize {
+            columns: 10,
+            lines: 4,
+        };
+        let at = |x: f32, y: f32| {
+            let (position, side) = cell_at(point(px(x), px(y)), size(px(8.), px(16.)), grid);
+            (position.line, position.column, side)
+        };
+
+        assert_eq!(at(17., 20.), (1, 2, CellSide::Left));
+        assert_eq!(at(21., 20.), (1, 2, CellSide::Right));
+        assert_eq!(at(-50., -50.), (0, 0, CellSide::Left));
+        assert_eq!(at(500., 500.), (3, 9, CellSide::Right));
     }
 
     #[test]

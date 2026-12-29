@@ -3,7 +3,7 @@
 A minimalist, fast and lightweight terminal for personal use. Windows first; macOS and Linux later.
 It has two goals: **use it daily** instead of Warp, and **learn Rust** by building it.
 
-**Current phase: 1** (2 of 4 tasks done; next: keyboard, copy, paste and resizing). Update the progress after each task, and the phase number only after user approves the phase.
+**Current phase: 1** (3 of 4 tasks done; next: clean shutdown). Update the progress after each task, and the phase number only after user approves the phase.
 
 ## Naming
 
@@ -253,7 +253,7 @@ A phase ends when its criteria are met **and User approves it**.
 
 - [x] `TerminalEngine` in `threeterm-core` and its implementation in `threeterm-engine`.
 - [x] Grid rendering: 16, 256 and 24-bit color, bold, italic, underline, cursor and double-width characters.
-- [ ] Full keyboard, including Spanish. Copy and paste. Resizing.
+- [x] Full keyboard, including Spanish. Copy and paste. Resizing.
 - [ ] Clean shutdown: no orphan processes left behind.
 
 **Done when:** `git log`, `nvim` and `cargo build` work well, and `ñ á @ { } \` can be typed.
