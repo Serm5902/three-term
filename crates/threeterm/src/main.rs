@@ -1,9 +1,14 @@
 //! ThreeTerm: a personal terminal.
 
+// Otherwise Windows also opens a console window. Other systems ignore it.
+#![windows_subsystem = "windows"]
+
 mod grid;
 mod input;
 mod terminal_view;
 mod theme;
+#[cfg(windows)]
+mod windows;
 
 use std::time::Instant;
 
@@ -15,6 +20,9 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() {
     let started = Instant::now();
+
+    #[cfg(windows)]
+    windows::attach_parent_console();
 
     if std::env::args_os()
         .nth(1)
