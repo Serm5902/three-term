@@ -59,12 +59,25 @@ the batch arrived.
 ## Costs of the DLL
 
 - Two more files, 1.2 MB in total for x64, next to `3term.exe` and in the installer. Updating them is on us.
-- `.gitignore` excludes `*.dll` and `*.exe`, so development builds need a way to get them.
+- They are not in Git: `scripts/fetch-conpty.ps1` downloads them once per clone, and the build copies them
+  next to the binary (see below).
 - `alacritty_terminal` loads `conpty.dll` by name, from any folder Windows searches, and falls back to the
   system version without failing. The log says which one is in use. Shipping it next to the binary, which
   is searched first, avoids loading someone else's copy.
 - At startup it asks `ESC[c` (device attributes). Leaving it unanswered caused no noticeable delay here, but
   the engine should answer anyway.
+
+## Getting the DLL
+
+```powershell
+./scripts/fetch-conpty.ps1
+```
+
+It downloads the pinned version from NuGet, checks its SHA-256 and leaves both files in `vendor/conpty`, which
+Git ignores. `crates/threeterm-engine/build.rs` copies them to `target/debug` or `target/release` on every
+build that needs it. If they are missing, the build warns and ThreeTerm uses the system version.
+
+Only x64 is covered. The installer will have to include both files and their MIT license.
 
 ## Not tested
 
@@ -73,25 +86,21 @@ or OpenCode. OSC 7501 was sent with a made-up payload: only whether it gets thro
 
 ## How to repeat it
 
-Download the package from NuGet, unpack it, and put `runtimes/win-x64/native/conpty.dll` and
-`build/native/runtimes/x64/OpenConsole.exe` together in one folder. Then, from the root of the repository:
+Get the DLL as explained above. Then, from the root of the repository:
 
 ```powershell
 $script = Resolve-Path crates/threeterm-engine/examples/conpty_sequences.ps1
 
-# System
-cargo run -p threeterm-engine --example conpty_probe -- "$env:TEMP\system.bin" "& '$script'"
-
-# DLL: replace the path with your folder. It only affects this session of PowerShell
-$conpty = "C:\path\to\that\folder"
-if (-not (Test-Path "$conpty\conpty.dll")) { Write-Warning "conpty.dll is not in $conpty" }
-$env:PATH = "$conpty;$env:PATH"
+# DLL: `cargo run` adds target\debug, where the DLL is, to the search path
 cargo run -p threeterm-engine --example conpty_probe -- "$env:TEMP\dll.bin" "& '$script'"
+
+# System: without Cargo, the example does not find the DLL
+target\debug\examples\conpty_probe.exe "$env:TEMP\system.bin" "& '$script'"
 
 # Show the escape characters
 (Get-Content -Raw "$env:TEMP\dll.bin").Replace("`e", 'ESC')
 ```
 
-Check the log of each run: it must say `Using Windows API for pseudoconsole` for the system version and
-`Using conpty.dll for pseudoconsole` for the DLL. If the DLL is not found, the system one is used without
-any error.
+Check the log of each run: it must say `Using conpty.dll for pseudoconsole` for the DLL and
+`Using Windows API for pseudoconsole` for the system version. If the DLL is not found, the system one is used
+without any error.

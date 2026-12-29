@@ -48,7 +48,10 @@ mutants.out*/
 **/fuzz/corpus/
 **/fuzz/coverage/
 
-# Binaries and packages, including a local conpty.dll and OpenConsole.exe
+# Downloaded by scripts/fetch-conpty.ps1
+/vendor/conpty/
+
+# Binaries and packages
 *.exe
 *.dll
 *.so
