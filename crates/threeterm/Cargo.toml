@@ -11,8 +11,11 @@ name = "3term"
 path = "src/main.rs"
 
 [dependencies]
+async-channel.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+threeterm-core.workspace = true
+threeterm-engine.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

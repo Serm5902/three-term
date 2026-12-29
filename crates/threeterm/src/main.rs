@@ -1,19 +1,16 @@
 //! ThreeTerm: a personal terminal.
 
+mod grid;
+mod terminal_view;
+mod theme;
+
 use std::time::Instant;
 
-use gpui::{App, Context, TitlebarOptions, Window, WindowOptions, div, prelude::*};
+use gpui::{App, TitlebarOptions, Window, WindowOptions, prelude::*};
+
+use crate::terminal_view::TerminalView;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-/// Root view of the window. Empty until the terminal grid exists.
-struct RootView;
-
-impl Render for RootView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full()
-    }
-}
 
 fn main() {
     let started = Instant::now();
@@ -47,7 +44,7 @@ fn open_main_window(started: Instant, cx: &mut App) {
 
     let window = cx.open_window(options, move |window, cx| {
         log_startup_time(started, window);
-        cx.new(|_| RootView)
+        cx.new(|cx| TerminalView::new(window, cx))
     });
 
     cx.spawn(async move |cx| {
