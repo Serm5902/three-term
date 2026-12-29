@@ -1,0 +1,18 @@
+[package]
+name = "threeterm-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+alacritty_terminal.workspace = true
+tracing-subscriber.workspace = true
+
+# Cargo does not run the tests inside examples unless asked to.
+[[example]]
+name = "conpty_probe"
+test = true
+
+[lints]
+workspace = true

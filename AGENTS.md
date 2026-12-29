@@ -3,7 +3,7 @@
 A minimalist, fast and lightweight terminal for personal use. Windows first; macOS and Linux later.
 It has two goals: **use it daily** instead of Warp, and **learn Rust** by building it.
 
-**Current phase: 0.** Update this line only after user approves the phase.
+**Current phase: 0** (4 of 5 tasks done; next: `docs/conpty.md`). Update the progress after each task, and the phase number only after user approves the phase.
 
 ## Naming
 
@@ -240,11 +240,11 @@ A phase ends when its criteria are met **and User approves it**.
 
 ### Phase 0: Foundation and ConPTY test
 
-- [ ] Workspace, pinned versions, lints, `.gitignore` and `tracing`.
-- [ ] Empty GPUI window that logs its startup time.
-- [ ] Windowless test: open `pwsh`, send a command and save the bytes received.
+- [x] Workspace, pinned versions, lints, `.gitignore` and `tracing`.
+- [x] Empty GPUI window that logs its startup time.
+- [x] Windowless test: open `pwsh`, send a command and save the bytes received.
 - [ ] `docs/conpty.md`: which sequences get through the system ConPTY and which through Windows Terminal's `conpty.dll` (OSC 7, 133 and 7501, Kitty keyboard, synchronized output).
-- [ ] Shared workspace version, `[workspace.metadata.release]` in `Cargo.toml` and `3term --version`.
+- [x] Shared workspace version, `[workspace.metadata.release]` in `Cargo.toml` and `3term --version`.
 
 **Done when:** the window opens and the ConPTY to use has been decided.
 **Rust:** modules, crates, `Result`, processes and threads.

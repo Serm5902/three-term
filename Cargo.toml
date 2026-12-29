@@ -9,6 +9,7 @@ rust-version = "1.100"
 publish = false
 
 [workspace.dependencies]
+alacritty_terminal = "=0.26.0"
 gpui = "=0.3.0"
 gpui_platform = "=0.3.0"
 tracing = "0.1.45"
