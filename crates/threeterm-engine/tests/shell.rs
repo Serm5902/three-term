@@ -1,7 +1,9 @@
 //! Runs a real `pwsh` through the engine.
 #![cfg(windows)]
 
+use std::process::Command;
 use std::sync::mpsc::{self, Receiver};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use threeterm_core::{CellSide, EngineEvent, GridPosition, GridSize, TerminalEngine};
@@ -102,4 +104,50 @@ fn resizing_reaches_the_shell_and_tolerates_a_size_of_zero() {
 #[test]
 fn missing_program_is_an_error() {
     assert!(AlacrittyEngine::spawn("threeterm-no-such-shell", &[], SIZE, |_| {}).is_err());
+}
+
+#[test]
+fn dropping_the_engine_ends_the_shell_and_its_children() {
+    let (engine, events) = open_shell();
+    engine.write(
+        b"$c = Start-Process cmd '/c ping -t 127.0.0.1 >nul' -NoNewWindow -PassThru; \
+          \"pids $PID $($c.Id)\"\r",
+    );
+    let pids = wait_for_pids(&engine, &events);
+    assert!(pids.iter().all(|&pid| is_running(pid)));
+
+    drop(engine);
+
+    let deadline = Instant::now() + TIMEOUT;
+    while pids.iter().any(|&pid| is_running(pid)) {
+        assert!(Instant::now() < deadline, "still running: {pids:?}");
+        thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Waits for a line with `pids` and two numbers.
+fn wait_for_pids(engine: &AlacrittyEngine, events: &Receiver<EngineEvent>) -> [u32; 2] {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        let screen = screen(engine);
+        let pids = screen.iter().find_map(|line| {
+            let (shell, child) = line.strip_prefix("pids ")?.split_once(' ')?;
+            Some([shell.parse().ok()?, child.parse().ok()?])
+        });
+        if let Some(pids) = pids {
+            return pids;
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if events.recv_timeout(left).is_err() {
+            panic!("no process ids in:\n{}", screen.join("\n"));
+        }
+    }
+}
+
+fn is_running(pid: u32) -> bool {
+    let output = Command::new("tasklist")
+        .args(["/NH", "/FO", "CSV", "/FI", &format!("PID eq {pid}")])
+        .output()
+        .unwrap_or_else(|error| panic!("could not run tasklist: {error}"));
+    String::from_utf8_lossy(&output.stdout).contains(&format!("\"{pid}\""))
 }

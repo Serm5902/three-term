@@ -3,7 +3,8 @@
 A minimalist, fast and lightweight terminal for personal use. Windows first; macOS and Linux later.
 It has two goals: **use it daily** instead of Warp, and **learn Rust** by building it.
 
-**Current phase: 1** (3 of 4 tasks done; next: clean shutdown). Update the progress after each task, and the phase number only after user approves the phase.
+**Current phase: 2** (0 of 4 tasks done; next: `config.toml`). Phase 1 was approved on 2026-12-28; its release, `0.1.0`, is
+still to be published by the user. Update the progress after each task, and the phase number only after user approves the phase.
 
 ## Naming
 
@@ -87,6 +88,8 @@ Create each crate when it is needed, not before.
 
 - **Our own OSC scanner.** `alacritty_terminal` discards OSC 7, 9, 133, 777 and 7501. The scanner reads the bytes before the engine does and must tolerate sequences split across two reads. To locate a mark, feed the engine up to that byte and then read the cursor.
 - **ConPTY.** Ship Windows Terminal's `conpty.dll` and `OpenConsole.exe` next to the binary: the ConPTY built into Windows delivers OSC sequences out of order with the text. `alacritty_terminal` falls back to it silently if the files are missing. See `docs/conpty.md`.
+- **Reader loop.** Phase 1 uses the `EventLoop` of `alacritty_terminal`, hidden in `threeterm-engine`. It cannot stop at a
+  given byte, so the OSC scanner (phases 6 and 7) needs our own loop.
 - **Threads.** One reader thread per pane. The UI thread never reads from the PTY or waits for the shell. The grid lock is held only while copying the snapshot.
 - **Rendering.** Coalesce output and draw at most once per frame. Reuse unchanged lines. Draw nothing when idle; cursor blinking is off by default.
 - **Panes.** A binary tree: each node is a pane or a split with a direction and a ratio. It is pure logic in `threeterm-core`, with tests.
@@ -168,6 +171,8 @@ Measure them in `--release` and record them in `docs/performance.md`. These are 
 - Huge output does not freeze the UI: `Ctrl+C` and tab switching keep responding.
 - Scrollback limited by configuration (10,000 lines by default).
 - Compare against Alacritty and Warp on the same machine.
+- First data (2026-12-28, `--release`): the window takes 440 to 490 ms, about 300 of them GPUI starting the GPU. To be
+  handled in phase 8.
 
 ## Security
 
@@ -187,6 +192,7 @@ Program output is untrusted: running `cat` on a file can emit malicious sequence
 - Every bug fix in `threeterm-core`, `threeterm-engine` or `threeterm-config` includes a test that failed before it.
 
 ```sh
+./scripts/fetch-conpty.ps1   # once per clone, on Windows: see docs/conpty.md
 cargo run -p threeterm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -249,17 +255,24 @@ A phase ends when its criteria are met **and User approves it**.
 **Done when:** the window opens and the ConPTY to use has been decided.
 **Rust:** modules, crates, `Result`, processes and threads.
 
-### Phase 1: Usable terminal
+### Phase 1: Usable terminal (approved)
 
 - [x] `TerminalEngine` in `threeterm-core` and its implementation in `threeterm-engine`.
 - [x] Grid rendering: 16, 256 and 24-bit color, bold, italic, underline, cursor and double-width characters.
 - [x] Full keyboard, including Spanish. Copy and paste. Resizing.
-- [ ] Clean shutdown: no orphan processes left behind.
+- [x] Clean shutdown: no orphan processes left behind.
 
 **Done when:** `git log`, `nvim` and `cargo build` work well, and `ñ á @ { } \` can be typed.
 **Rust:** ownership, traits, enums, `match`, channels and `Mutex`.
 
 ### Phase 2: Configuration, fonts and themes
+
+Starting point, left by phase 1 (`grep -rn "shortcut:" crates scripts` lists every known limit):
+
+- Fixed values to move to the configuration: theme and font in `crates/threeterm/src/theme.rs`; shell, padding and key
+  bindings in `crates/threeterm/src/terminal_view.rs`. The scrollback size is still the default of `alacritty_terminal`.
+- The engine does not answer programs that ask for the theme colors (OSC 10 and 11): it needs the theme first.
+- Lines made of box-drawing characters show small gaps between cells.
 
 - [ ] `config.toml` with defaults, validation and hot reload.
 - [ ] Nerd Fonts, fallback fonts, emoji and font size changes.
